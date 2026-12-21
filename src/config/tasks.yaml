@@ -1,0 +1,73 @@
+plan_task:
+  description: >
+    Analyze the following software requirement and create a simple development plan:
+    {requirement}
+
+    Include:
+    1. Core features and API/functional requirements
+    2. Minimal folder structure
+    3. Ordered list of implementation tasks
+  expected_output: >
+    A concise markdown development plan with features, folder structure, and task list.
+  agent: project_manager
+  human_input: true
+  output_file: generated_projects/01_project_plan.md
+
+develop_task:
+  description: >
+    Using the project plan, generate clean, minimal, working Python source code for:
+    {requirement}
+
+    Stick to Python. Include input validation, error handling, and a short requirements.txt.
+    Present each file clearly with its file path as a markdown heading.
+  expected_output: >
+    Complete, well-organized Python source code files and requirements.txt in markdown format.
+  agent: developer
+  context:
+    - plan_task
+  output_file: generated_projects/02_source_code.md
+
+review_task:
+  description: >
+    Review the generated source code against the project plan.
+    Check correctness, input validation, error handling, security basics, and readability.
+    Keep feedback short and specific.
+    End with exactly "Status: APPROVED" or "Status: CHANGES_REQUESTED".
+  expected_output: >
+    A concise code review report listing issues (if any), suggested fixes, and final verdict.
+  agent: code_reviewer
+  context:
+    - plan_task
+    - develop_task
+  output_file: generated_projects/03_code_review.md
+
+test_task:
+  description: >
+    Write a concise pytest test suite covering happy paths, invalid inputs, and error cases
+    for the generated code. Flag any likely bugs or failure points found during analysis.
+    Note: Phase 1 checks tests statically without executing untrusted code on the host.
+    End with exactly "Tests: PASS" (no likely bugs found) or "Tests: FAIL" (bugs found).
+  expected_output: >
+    Pytest test file(s), brief coverage notes, likely failure points, and final verdict.
+  agent: tester
+  context:
+    - develop_task
+    - review_task
+  output_file: generated_projects/04_test_suite.md
+
+debug_task:
+  description: >
+    Fix all reported issues in the code below using minimal, clean Python changes.
+
+    Issues to fix:
+    {feedback}
+
+    Current code:
+    {code}
+
+    Return the complete updated source code files (each in its own code block with its
+    file path heading), a short summary of fixes applied, and brief setup/run instructions.
+  expected_output: >
+    Summary of fixes applied, complete updated Python source code, and short README notes.
+  agent: debugger
+  output_file: generated_projects/05_final_output.md
