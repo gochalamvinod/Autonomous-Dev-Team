@@ -32,7 +32,7 @@ review_task:
   description: >
     Review the generated source code against the project plan.
     Use `list_files`, `read_file`, and `run_security_scan`
-    on the saved `.py` files.
+    on the saved source files.
     Check correctness, input validation, error handling, security basics, and readability.
     Keep feedback short and specific.
     End with exactly "Status: APPROVED" or "Status: CHANGES_REQUESTED".

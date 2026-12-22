@@ -14,7 +14,7 @@ I split the work across 5 CrewAI agents configured in YAML, with real tools and 
 
 - **Project Manager** plans the project (and pauses for your approval before coding starts)
 - **Developer** writes Python files using `write_file`
-- **Code Reviewer** reads files and runs **PurpleLlama CodeShield** in Docker
+- **Code Reviewer** reads files and runs **PurpleLlama CodeShield** (multi-language) in Docker
 - **QA Tester** writes `pytest` tests and runs them in an isolated Docker container
 - **Debugger** fixes issues automatically and re-runs review + tests (up to 3 tries)
 
@@ -24,7 +24,7 @@ User prompts are checked with **Guardrails AI** (`ToxicLanguage`) and **Llama Gu
 
 - All 5 agents carry real CrewAI `@tool`s locked inside `generated_projects/<project-name>/` (path traversal blocked).
 - Verified live input safety: clean project prompts pass, toxic text is blocked by `ToxicLanguage`, and harmful prompts are blocked by `llama-guard3:1b` (`unsafe S1`).
-- Verified live isolated Docker tools: CodeShield caught weak `MD5` usage (`--network=none`, `--read-only`), and `pytest` returned real pass/fail exit codes (`0` and `1`).
+- Verified live isolated Docker tools: CodeShield caught weak `MD5` usage (`--network=none`, `--read-only`; wrapper matches Python, Java, JS/TS, C/C++, C#, PHP, Rust), and `pytest` returned real pass/fail exit codes (`0` and `1`).
 - Verified Gemini fallback switching, two 5-minute retry rounds before exiting (mocked waits), structured CLI prompts, and human-in-the-loop plan approval.
 
 ## Workflow

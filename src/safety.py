@@ -10,7 +10,10 @@ from crewai import LLM
 from guardrails import Guard, OnFailAction
 from guardrails.hub import ToxicLanguage
 
-PYTHON_BLOCK_RE = re.compile(r"```python\s*(.*?)```", re.DOTALL | re.IGNORECASE)
+CODE_BLOCK_RE = re.compile(
+    r"```(?:python|py|java|javascript|js|typescript|ts|c|cpp|csharp|cs|php|rust|rs)\s*\n(.*?)```",
+    re.DOTALL | re.IGNORECASE,
+)
 
 _toxic_guard = None
 _guard_llm = None
@@ -89,6 +92,6 @@ def scan_codeshield(code: str) -> list[str]:
 
 
 def check_output(code: str) -> list[str]:
-    """Scan generated Python code with PurpleLlama CodeShield (Docker)."""
-    blocks = PYTHON_BLOCK_RE.findall(code)
+    """Scan generated code blocks (Python, Java, JS/TS, C/C++, C#, PHP, Rust) with CodeShield."""
+    blocks = CODE_BLOCK_RE.findall(code)
     return scan_codeshield("\n\n".join(blocks)) if blocks else []
