@@ -1,101 +1,24 @@
-import ast
-import os
 import re
-import time
 from pathlib import Path
-from typing import Any
 
-from crewai import Agent, Crew, LLM, Process, Task
-from crewai.llms.base_llm import BaseLLM
+from crewai import Agent, Crew, Process, Task
 from crewai.project import CrewBase, agent, crew, task
-from crewai.utilities.message_utils import message_content_text
-from pydantic import PrivateAttr
+
+from llm import build_llm
+from safety import check_output
+import tools
 
 FINAL_OUTPUT = Path("generated_projects/05_final_output.md")
-PYTHON_BLOCK_RE = re.compile(r"```python\s*(.*?)```", re.DOTALL | re.IGNORECASE)
-
-
-def load_models() -> list[str]:
-    """Read prioritized Gemini model list from GEMINI_MODELS in .env."""
-    raw = os.getenv("GEMINI_MODELS", "")
-    models = [m.strip() for m in raw.split(",") if m.strip()]
-    if not models:
-        raise ValueError(
-            "GEMINI_MODELS is missing in .env. Copy .env.example to .env and set your models."
-        )
-    return models
 
 
 def find_issues(code: str, review: str, tests: str) -> list[str]:
-    """Detect Python syntax errors (safely, without executing code) and agent flags."""
-    issues: list[str] = []
-    for i, block in enumerate(PYTHON_BLOCK_RE.findall(code), start=1):
-        try:
-            ast.parse(block)
-        except SyntaxError as exc:
-            issues.append(f"Syntax error in Python block {i}, line {exc.lineno}: {exc.msg}")
+    """Run Guardrails/CodeShield checks plus reviewer and tester verdicts."""
+    issues = check_output(code)
     if "CHANGES_REQUESTED" in review.upper():
         issues.append("Code Reviewer requested changes.")
     if re.search(r"TESTS:\s*FAIL", tests, re.IGNORECASE):
         issues.append("QA Tester flagged failing tests or likely bugs.")
     return issues
-
-
-class FallbackGeminiLLM(BaseLLM):
-    """Tries GEMINI_MODELS in order; waits 5 min between rounds (max 3 rounds)."""
-
-    models: list[str]
-    temperature: float = 0.3
-    retry_wait_seconds: int = 300
-    max_rounds: int = 3
-    _llms: list[LLM] = PrivateAttr(default_factory=list)
-
-    def model_post_init(self, __context: Any) -> None:
-        self._llms = [
-            LLM(model=name, api_key=self.api_key, temperature=self.temperature)
-            for name in self.models
-        ]
-
-    def call(self, messages: Any, **kwargs: Any) -> Any:
-        last_error: Exception | None = None
-        for round_num in range(1, self.max_rounds + 1):
-            for index, (name, llm) in enumerate(zip(self.models, self._llms)):
-                try:
-                    result = llm.call(messages, **kwargs)
-                    label = "Fallback" if index > 0 else "Primary"
-                    print(f"[LLM] {label} succeeded (round {round_num}): {name}")
-                    return result
-                except Exception as exc:
-                    last_error = exc
-                    print(f"[LLM] {name} failed ({type(exc).__name__}), trying next...")
-
-            if round_num < self.max_rounds:
-                mins = self.retry_wait_seconds // 60
-                print(
-                    f"[LLM] All models failed (round {round_num}/{self.max_rounds}). "
-                    f"Waiting {mins} min before retry..."
-                )
-                time.sleep(self.retry_wait_seconds)
-
-        raise SystemExit(
-            f"[LLM] All models failed after {self.max_rounds} rounds. "
-            f"Stopping task. Last error: {last_error}"
-        )
-
-    def get_input_tokens_count(
-        self, messages: Any, tools: Any = None, response_model: Any = None
-    ) -> int:
-        if isinstance(messages, str):
-            chars = len(messages)
-        else:
-            chars = sum(len(message_content_text(m)) for m in messages)
-        return (chars + 3) // 4
-
-    def get_context_window_size(self) -> int:
-        return self._llms[0].get_context_window_size()
-
-    def supports_stop_words(self) -> bool:
-        return self._llms[0].supports_stop_words()
 
 
 @CrewBase
@@ -105,35 +28,71 @@ class DevTeamCrew:
     agents_config = "config/agents.yaml"
     tasks_config = "config/tasks.yaml"
 
-    def _llm(self) -> FallbackGeminiLLM:
+    def _llm(self):
         if not hasattr(self, "_cached_llm"):
-            models = load_models()
-            self._cached_llm = FallbackGeminiLLM(
-                model=models[0],
-                models=models,
-                api_key=os.getenv("GEMINI_API_KEY"),
-            )
+            self._cached_llm = build_llm()
         return self._cached_llm
 
     @agent
     def project_manager(self) -> Agent:
-        return Agent(config=self.agents_config["project_manager"], llm=self._llm())
+        return Agent(
+            config=self.agents_config["project_manager"],
+            llm=self._llm(),
+            tools=[tools.list_files, tools.read_file],
+        )
 
     @agent
     def developer(self) -> Agent:
-        return Agent(config=self.agents_config["developer"], llm=self._llm())
+        return Agent(
+            config=self.agents_config["developer"],
+            llm=self._llm(),
+            tools=[
+                tools.write_file,
+                tools.read_file,
+                tools.list_files,
+                tools.check_python_syntax,
+            ],
+        )
 
     @agent
     def code_reviewer(self) -> Agent:
-        return Agent(config=self.agents_config["code_reviewer"], llm=self._llm())
+        return Agent(
+            config=self.agents_config["code_reviewer"],
+            llm=self._llm(),
+            tools=[
+                tools.read_file,
+                tools.list_files,
+                tools.check_python_syntax,
+                tools.run_security_scan,
+            ],
+        )
 
     @agent
     def tester(self) -> Agent:
-        return Agent(config=self.agents_config["tester"], llm=self._llm())
+        return Agent(
+            config=self.agents_config["tester"],
+            llm=self._llm(),
+            tools=[
+                tools.write_file,
+                tools.read_file,
+                tools.list_files,
+                tools.run_pytest,
+            ],
+        )
 
     @agent
     def debugger(self) -> Agent:
-        return Agent(config=self.agents_config["debugger"], llm=self._llm())
+        return Agent(
+            config=self.agents_config["debugger"],
+            llm=self._llm(),
+            tools=[
+                tools.read_file,
+                tools.write_file,
+                tools.list_files,
+                tools.check_python_syntax,
+                tools.run_pytest,
+            ],
+        )
 
     @task
     def plan_task(self) -> Task:
@@ -202,6 +161,7 @@ class DevTeamCrew:
         """Run the team and automatically re-code if bugs are found (max 3 retries)."""
         out_dir = output_dir or Path("generated_projects")
         out_dir.mkdir(parents=True, exist_ok=True)
+        tools.set_project_dir(out_dir)
         final_file = out_dir / FINAL_OUTPUT.name
 
         initial = self.crew()

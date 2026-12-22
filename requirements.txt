@@ -1,2 +1,4 @@
 crewai[google-genai]
+guardrails-ai
+guardrails-ai-toxic-language
 python-dotenv

@@ -5,6 +5,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 from crew import DevTeamCrew
+from safety import check_input
 
 
 def ask(label: str, default: str) -> str:
@@ -46,6 +47,11 @@ def main() -> None:
         )
 
     name, output_dir, requirement = collect_project_input()
+
+    try:
+        check_input(requirement)
+    except Exception as exc:
+        raise SystemExit(f"Input blocked by Guardrails: {exc}")
 
     print(f"\nStarting AI Software Development Team for '{name}'...\n")
     DevTeamCrew().run_team(requirement, output_dir=output_dir, max_retries=3)

@@ -1,0 +1,11 @@
+FROM python:3.11-slim
+
+ENV PIP_NO_CACHE_DIR=1 \
+    PYTHONDONTWRITEBYTECODE=1
+
+RUN pip install pytest
+
+WORKDIR /app
+USER 65534:65534
+
+ENTRYPOINT ["pytest"]
