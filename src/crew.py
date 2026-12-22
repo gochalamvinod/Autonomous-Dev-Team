@@ -50,7 +50,6 @@ class DevTeamCrew:
                 tools.write_file,
                 tools.read_file,
                 tools.list_files,
-                tools.check_python_syntax,
             ],
         )
 
@@ -62,7 +61,6 @@ class DevTeamCrew:
             tools=[
                 tools.read_file,
                 tools.list_files,
-                tools.check_python_syntax,
                 tools.run_security_scan,
             ],
         )
@@ -89,7 +87,6 @@ class DevTeamCrew:
                 tools.read_file,
                 tools.write_file,
                 tools.list_files,
-                tools.check_python_syntax,
                 tools.run_pytest,
             ],
         )

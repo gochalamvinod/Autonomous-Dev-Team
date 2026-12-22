@@ -1,4 +1,3 @@
-import ast
 import os
 import subprocess
 from pathlib import Path
@@ -51,19 +50,6 @@ def list_files() -> str:
         if p.is_file()
     )
     return "\n".join(files) if files else "(no files yet)"
-
-
-@tool("check_python_syntax")
-def check_python_syntax(filename: str) -> str:
-    """Check a Python file for syntax errors safely without executing it."""
-    target = _safe_path(filename)
-    if not target.is_file():
-        return f"File not found: {filename}"
-    try:
-        ast.parse(target.read_text(encoding="utf-8"))
-        return f"OK: {filename} has valid Python syntax."
-    except SyntaxError as exc:
-        return f"SyntaxError in {filename}, line {exc.lineno}: {exc.msg}"
 
 
 @tool("run_security_scan")

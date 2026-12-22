@@ -19,8 +19,7 @@ develop_task:
     {requirement}
 
     Stick to Python. Include input validation, error handling, and a short requirements.txt.
-    Use `write_file` to save each file into the project folder and `check_python_syntax`
-    to verify every `.py` file before finishing.
+    Use `write_file` to save each file into the project folder before finishing.
     Also include each file with its path heading in your markdown response.
   expected_output: >
     Complete, well-organized Python source code files and requirements.txt in markdown format.
@@ -32,7 +31,7 @@ develop_task:
 review_task:
   description: >
     Review the generated source code against the project plan.
-    Use `list_files`, `read_file`, `check_python_syntax`, and `run_security_scan`
+    Use `list_files`, `read_file`, and `run_security_scan`
     on the saved `.py` files.
     Check correctness, input validation, error handling, security basics, and readability.
     Keep feedback short and specific.
@@ -71,7 +70,7 @@ debug_task:
     {code}
 
     Use `write_file` to update the fixed `.py` files, then verify them with
-    `check_python_syntax` and `run_pytest`. Return the complete updated source code files
+    `run_pytest`. Return the complete updated source code files
     (each in its own code block with its file path heading), a short summary of fixes
     applied, and brief setup/run instructions.
   expected_output: >

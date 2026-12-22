@@ -1,6 +1,6 @@
 # Autonomous Dev Team (CrewAI)
 
-> **Status:** Development in progress
+> **Status:** In Progress
 
 A simple Python multi-agent project using **CrewAI** and **Gemini** where five AI agents work together like a real dev team to plan, code, review, test, and fix software from your prompt.
 
@@ -13,8 +13,8 @@ Giving one big prompt to an AI usually gives messy code with missing checks, bug
 I split the work across 5 CrewAI agents configured in YAML, with real tools and safety checks:
 
 - **Project Manager** plans the project (and pauses for your approval before coding starts)
-- **Developer** writes Python files using `write_file` and checks syntax
-- **Code Reviewer** reads files, checks syntax, and runs **PurpleLlama CodeShield** in Docker
+- **Developer** writes Python files using `write_file`
+- **Code Reviewer** reads files and runs **PurpleLlama CodeShield** in Docker
 - **QA Tester** writes `pytest` tests and runs them in an isolated Docker container
 - **Debugger** fixes issues automatically and re-runs review + tests (up to 3 tries)
 
@@ -59,7 +59,7 @@ generated_projects/<project-name>/05_final_output.md
 │   ├── crew.py            # crew and auto-fix loop
 │   ├── llm.py             # Gemini fallback with 5-min retries
 │   ├── safety.py          # ToxicLanguage + Llama Guard 3 + CodeShield
-│   ├── tools.py           # file, syntax, CodeShield, Docker pytest tools
+│   ├── tools.py           # file, CodeShield, Docker pytest tools
 │   └── main.py            # prompts and runner
 ├── docker/
 │   ├── codeshield/        # PurpleLlama CodeShield container

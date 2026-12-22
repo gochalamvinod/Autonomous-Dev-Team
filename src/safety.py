@@ -1,4 +1,3 @@
-import ast
 import json
 import os
 import re
@@ -90,14 +89,6 @@ def scan_codeshield(code: str) -> list[str]:
 
 
 def check_output(code: str) -> list[str]:
-    """Check generated Python syntax (ast.parse) + PurpleLlama CodeShield (Docker)."""
-    issues: list[str] = []
+    """Scan generated Python code with PurpleLlama CodeShield (Docker)."""
     blocks = PYTHON_BLOCK_RE.findall(code)
-    for idx, block in enumerate(blocks, start=1):
-        try:
-            ast.parse(block)
-        except SyntaxError as exc:
-            issues.append(f"Syntax error in Python block {idx}, line {exc.lineno}: {exc.msg}")
-    if blocks:
-        issues.extend(scan_codeshield("\n\n".join(blocks)))
-    return issues
+    return scan_codeshield("\n\n".join(blocks)) if blocks else []
